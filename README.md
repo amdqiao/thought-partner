@@ -2,30 +2,37 @@
 
 A Telegram bot for cross-domain, exploratory thinking. It extends your ideas, argues when your reasoning breaks, remembers what you thought months ago, and (optionally) files every session to Notion.
 
-One Python service, one Postgres database, Claude doing the thinking. It long-polls Telegram outbound, so there is no webhook, no tunnel, and no public URL: it runs on a laptop behind NAT exactly as it runs on a server.
+It runs on your own computer. Your past sessions are indexed on your local machine, so the only thing that ever leaves it is the conversation itself, on its way to Claude.
 
-Built for one person. If it is useful to you, it is yours to run.
+Built for one person. If it's useful to you, it's yours to run.
 
 
 ## Two modes
 
-**Normal mode.** Say what you're thinking. It builds on the idea rather than grading it, and pushes back on exactly three things: a broken premise (stated or unstated), a factual error, or an analogy whose causal mapping does not transfer.
+**Sit down mode.** Say what you're thinking to start a full-on thinking session. ThoughtPartner builds on the idea rather than grading it, and pushes back on three things: a broken premise (stated or unstated), a factual error, or an analogy whose causal mapping does not transfer.
 
-Never because something is unconventional or against consensus. Unconventional is the product. Ends on `/quit` or 25 idle minutes.
+ThoughtPartner never pushes back just because something is unconventional or against consensus. Unconventional is the product. Ends on `/quit` or 25 idle minutes.
 
-**`/idea` mode.** Drop a fleeting thought with zero pushback. "Got it." is the whole reply.
-The window stays open 9 minutes and resets on every message, so follow-ups and
-half-sent thoughts land in one record.
+**Quick note mode.** Drop a fleeting thought with zero pushback; start your message with `/idea`. "Got it." will the whole reply. The window stays open 9 minutes and resets on every message, so follow-ups and half-sent thoughts land in one record.
 
-If the closing synthesis finds something genuinely wrong with a captured idea, it is
-stored rather than thrown back at you, and raised in a later full session. Frictionless
-capture only works if it stays frictionless.
+If the closing synthesis finds something genuinely wrong with a captured idea, it is stored silently and will be raised in a later full session. True frictionless capture.
+
+
+## What it's built on
+
+- [Claude API](https://docs.claude.com/en/api/overview) — Sonnet 5 per turn, Opus 5 for the closing synthesis
+- [Telegram Bot API](https://core.telegram.org/bots/api) — the chat interface
+- [Postgres](https://www.postgresql.org/) + [pgvector](https://github.com/pgvector/pgvector) — session state and semantic memory
+- [Ollama](https://ollama.com) — embeddings, on your own machine
+- [Docker Compose](https://docs.docker.com/compose/) — two containers, one command
+- [Notion API](https://developers.notion.com/) — optional session log
+
+One Python service, no orchestration layer. The container long-polls Telegram outbound, so there is no webhook, no tunnel, no domain, and no open port.
 
 
 ## Setup
 
-**1. Prerequisites.** Docker, and [Ollama](https://ollama.com) on the host for local
-embeddings. Nothing you write is sent to an embedding vendor.
+**1. Prerequisites.** You need [Docker](https://www.docker.com/products/docker-desktop/) and [Ollama](https://ollama.com/download/mac) installed on your local machine.
 
 ```bash
 ollama pull nomic-embed-text
@@ -37,7 +44,7 @@ ollama pull nomic-embed-text
 cp .env.example .env
 ```
 
-Fill in four values:
+Fill in four values in `.env`:
 
 | Variable | Where to get it |
 |---|---|
@@ -46,18 +53,24 @@ Fill in four values:
 | `TELEGRAM_ALLOWED_CHAT_IDS` | [@userinfobot](https://t.me/userinfobot) |
 | `POSTGRES_PASSWORD` | any long random string |
 
-**3. Notion (optional).** Skip and the bot works fully; sessions still synthesize and still feed cross-session memory. You just get no Notion page.
+**3. Notion (optional).** The bot fully works without Notion: sessions still synthesize and save cross-session memory. You just get no session log.
 
-To enable: create an internal integration at
-[notion.so/my-integrations](https://www.notion.so/my-integrations), put its secret in
-`.env` as `NOTION_TOKEN`, then share a parent page with that integration and run:
+To enable:
 
-```bash
-python3 scripts/notion_provision.py <parent_page_id>
+- Create an internal integration at [notion.so/my-integrations](https://www.notion.so/my-integrations) → copy the secret → paste into `.env` as `NOTION_TOKEN`
+- Open the Notion page you want the log to live under → `•••` (top right) → **Connections** → add your integration
+- Copy that page's id from its URL: the last 32 characters, before any `?`
+
+```
+https://www.notion.so/My-Space/Thinking-Log-24f1e8a09b7c80d3ae61f2c4d5b6e7a8
+                                            └────────── page id ───────────┘
 ```
 
-It builds the database with all eleven properties and prints the `NOTION_DATABASE_ID`
-to paste back into `.env`.
+```bash
+python3 scripts/notion_provision.py 24f1e8a09b7c80d3ae61f2c4d5b6e7a8
+```
+
+Builds the database with all eleven properties and prints the `NOTION_DATABASE_ID` to paste back into `.env`. Pasting the whole URL works too.
 
 **4. Start.**
 

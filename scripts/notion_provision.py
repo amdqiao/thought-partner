@@ -101,13 +101,30 @@ PROPERTIES = {
 }
 
 
+def page_id(raw: str) -> str | None:
+    """
+    Accept a bare id, a dashed UUID, or a pasted Notion URL.
+
+    Anchored at the end rather than scanning the whole string: a page slug can itself
+    be valid hex ("Deadbeef-Cafe-<id>"), and an unanchored search would happily match
+    32 characters starting in the wrong place.
+    """
+    tail = raw.split("?")[0].rstrip("/").split("/")[-1].replace("-", "")
+    match = re.search(r"([0-9a-fA-F]{32})$", tail)
+    return match.group(1).lower() if match else None
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         sys.exit(__doc__.strip())
 
-    parent = re.sub(r"[^0-9a-fA-F]", "", sys.argv[1])[-32:]
-    if len(parent) != 32:
-        sys.exit("That does not look like a Notion page id (expected 32 hex characters).")
+    parent = page_id(sys.argv[1])
+    if not parent:
+        sys.exit(
+            "Could not find a page id in that.\n"
+            "Open the page in Notion, copy its URL, and pass the whole thing, or just\n"
+            "the 32 characters at the end of it."
+        )
 
     database = call(
         "POST",
