@@ -1,0 +1,18 @@
+# Normalise line endings so the repo is identical on macOS, Linux, and Windows.
+* text=auto eol=lf
+
+# Language statistics.
+#
+# This is a Python project, but it carries roughly as much Markdown as code: two
+# design docs, three prompt files, and a README. Left alone, GitHub's language bar
+# would read about half Markdown, which describes the byte count accurately and the
+# project misleadingly.
+#
+# The prompts are deliberately NOT marked here. They are the agent's actual behaviour,
+# versioned and reviewed like source, and worth showing as part of the project.
+docs/**            linguist-documentation
+*.md               linguist-documentation
+prompts/*.md       -linguist-documentation
+
+# The schema is load-bearing and should count.
+infra/schema.sql   linguist-detectable
