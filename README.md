@@ -7,7 +7,7 @@ It runs on your own computer. Your past sessions are indexed on your local machi
 Built for one person. If it's useful to you, it's yours to run.
 
 
-## Two modes
+## Two modes to run
 
 **Sit down mode.** Say what you're thinking to start a full-on thinking session. ThoughtPartner builds on the idea rather than grading it, and pushes back on three things: a broken premise (stated or unstated), a factual error, or an analogy whose causal mapping does not transfer.
 
