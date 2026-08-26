@@ -1,0 +1,69 @@
+# Two containers, one command.
+#
+#   cp .env.example .env    # fill in three values
+#   docker compose up -d
+#
+# Nothing listens publicly. The agent contacts Telegram outbound by long-polling, so
+# there is no webhook, no tunnel, and no public URL to secure.
+#
+# The project name is pinned here rather than derived from the directory, so the
+# containers and volume are named the same on any machine.
+name: thought-partner
+
+services:
+  agent:
+    build:
+      context: .
+      dockerfile: agent-service/Dockerfile
+    image: thought-partner-agent
+    container_name: thought-partner-agent
+    env_file: .env
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # Inside the compose network the database is reachable by service hostname.
+      DATABASE_URL: postgresql://thought-partner:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/thought-partner
+    extra_hosts:
+      # Lets the container reach Ollama running on the host. Docker Desktop provides
+      # this automatically; on Linux this line is what makes it resolve.
+      - "host.docker.internal:host-gateway"
+    ports:
+      # Loopback only, and only so you can curl /health. Configurable because 8080 is
+      # a popular port and another project on the same machine may already hold it.
+      - "127.0.0.1:${HEALTH_PORT:-8080}:8080"
+    networks:
+      - thought-partner-net
+
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: thought-partner-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: thought-partner
+      POSTGRES_USER: thought-partner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    ports:
+      # 5433, not 5432, so this never collides with another Postgres. Bound to
+      # loopback: reachable from this machine only. The agent does not use this port,
+      # it connects over the network below.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - thought-partner-pgdata:/var/lib/postgresql/data
+      # Runs once, on an empty data directory.
+      - ./infra/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U thought-partner -d thought-partner"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - thought-partner-net
+
+volumes:
+  thought-partner-pgdata:
+
+networks:
+  thought-partner-net:
+    name: thought-partner-net

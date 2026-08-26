@@ -1,0 +1,29 @@
+# ---------------------------------------------------------------- secrets
+# Holds the Anthropic key, the Telegram bot token, the Postgres password, and the
+# Notion token. Never commit it.
+.env
+*.env
+!*.env.example
+infra/.env
+
+# ---------------------------------------------------------------- operator notes
+# Written for one machine and one operator, not for people installing this.
+# Names a real hostname, a Cloudflare tunnel UUID, and local absolute paths.
+# The README is the public equivalent.
+docs/02-infrastructure.md
+
+# ---------------------------------------------------------------- n8n-era artifacts
+# Superseded when the stack collapsed to a single Python service. Kept locally so the
+# current machine stays runnable until the service lands. See docs/00-architecture.md
+# section 2 for why they went.
+workflows/
+build/generate_turn_workflow.py
+
+# ---------------------------------------------------------------- local tooling / OS
+.claude/settings.local.json
+.DS_Store
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.local
